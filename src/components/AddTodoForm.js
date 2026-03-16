@@ -38,7 +38,7 @@ const AddTodoForm = ({ onAdd }) => {
                     onSubmitEditing={handleSubmit}
                     returnKeyType='done'
                 />
-                <Text style={styles.dateText}>
+                <Text style={[styles.dateText, { color: theme.text }]}>
                     Due Date: {""}
                     {dueDate
                         ? dueDate.toLocaleDateString()
