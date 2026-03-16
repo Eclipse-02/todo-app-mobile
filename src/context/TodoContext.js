@@ -1,0 +1,77 @@
+import React, {
+    createContext,
+    useContext,
+    useReducer,
+    useEffect,
+    useCallback
+} from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { todoReducer, ACTIONS } from './TodoReducer';
+
+const TodoContext = createContext(null);
+const STORAGE_KEY = '@todos';
+
+export const TodoProvider = ({ children }) => {
+    const [todos, dispatch] = useReducer(todoReducer, []);
+
+    useEffect(() => {
+        const loadTodos = async () => {
+            try {
+                const stored = await AsyncStorage.getItem(STORAGE_KEY);
+                console.log('Loaded: ', stored)
+                if (stored) {
+                    const parsed = JSON.parse(stored);
+                    dispatch({ type: ACTIONS.SET_TODOS, payload: parsed });
+                }
+            } catch (error) {
+                console.error('Error loading todos:', error);
+            }
+        };
+        loadTodos();
+    }, []);
+
+    useEffect(() => {
+        console.log('Saving todos: ', todos);
+        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(todos))
+            .catch(err => console.error('Error saving:', err));
+    }, [todos]);
+
+    const addTodo = useCallback((text, dueDate) => {
+        dispatch({ type: ACTIONS.ADD_TODO, payload: { text, dueDate } });
+    }, []);
+
+    const toggleTodo = useCallback((id) => {
+        dispatch({ type: ACTIONS.TOGGLE_TODO, id });
+    }, []);
+
+    const deleteTodo = useCallback((id) => {
+        dispatch({ type: ACTIONS.DELETE_TODO, id });
+    }, []);
+
+    const clearDone = useCallback(() => {
+        dispatch({ type: ACTIONS.CLEAR_DONE });
+    }, []);
+
+    const value = {
+        todos,
+        dispatch,
+        addTodo,
+        toggleTodo,
+        deleteTodo,
+        clearDone,
+    };
+
+    return (
+        <TodoContext.Provider value={value}>
+            {children}
+        </TodoContext.Provider>
+    );
+};
+
+export const useTodoContext = () => {
+    const context = useContext(TodoContext);
+    if (!context) {
+        throw new Error('useTodoContext harus digunakan dalam TodoProvider!');
+    }
+    return context;
+};
